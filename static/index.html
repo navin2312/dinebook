@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Golden Fork - Reservations</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <header>
+        <h1>The Golden Fork</h1>
+        <nav id="nav">
+            <span id="nav-auth"></span>
+        </nav>
+    </header>
+
+    <main>
+        <!-- Auth Section -->
+        <section id="auth-section" class="card">
+            <div class="tabs">
+                <button class="tab active" data-tab="login">Login</button>
+                <button class="tab" data-tab="register">Register</button>
+            </div>
+
+            <form id="login-form" class="tab-content active">
+                <h2>Login</h2>
+                <input type="email" id="login-email" placeholder="Email" required>
+                <input type="password" id="login-password" placeholder="Password" required>
+                <button type="submit" class="btn btn-primary">Login</button>
+                <p id="login-error" class="error"></p>
+            </form>
+
+            <form id="register-form" class="tab-content">
+                <h2>Create Account</h2>
+                <input type="text" id="reg-name" placeholder="Full Name" required>
+                <input type="email" id="reg-email" placeholder="Email" required>
+                <input type="password" id="reg-password" placeholder="Password" required>
+                <button type="submit" class="btn btn-primary">Register</button>
+                <p id="reg-error" class="error"></p>
+            </form>
+        </section>
+
+        <!-- Dashboard (shown after login) -->
+        <section id="dashboard" class="hidden">
+            <!-- Search Available Tables -->
+            <div class="card">
+                <h2>Find Available Tables</h2>
+                <form id="search-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="search-date">Date</label>
+                            <input type="date" id="search-date" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="search-start">Start Time</label>
+                            <input type="time" id="search-start" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="search-end">End Time</label>
+                            <input type="time" id="search-end" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="search-party">Party Size</label>
+                            <input type="number" id="search-party" min="1" max="20" placeholder="Any">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Search</button>
+                </form>
+                <div id="tables-results"></div>
+            </div>
+
+            <!-- Booking Form (hidden until table selected) -->
+            <div id="booking-section" class="card hidden">
+                <h2>Complete Your Reservation</h2>
+                <form id="booking-form">
+                    <input type="hidden" id="book-table-id">
+                    <p id="book-table-info" class="table-info"></p>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="book-name">Guest Name</label>
+                            <input type="text" id="book-name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="book-email">Guest Email</label>
+                            <input type="email" id="book-email" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Confirm Reservation</button>
+                    <button type="button" class="btn btn-secondary" onclick="hideBooking()">Cancel</button>
+                </form>
+            </div>
+
+            <!-- My Reservations -->
+            <div class="card">
+                <h2>My Reservations</h2>
+                <button class="btn btn-secondary" onclick="loadReservations()">Refresh</button>
+                <div id="reservations-list"></div>
+            </div>
+        </section>
+    </main>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>

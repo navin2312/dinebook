@@ -3,7 +3,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy import and_
 from fastapi import HTTPException
 from app.models import Table, Reservation
-from app.schemas import ReservationCreate
+from app.schemas import ReservationCreate, ReservationUpdate
+from app.email import send_confirmation_email, send_cancellation_email
 
 
 def get_available_tables(
@@ -35,7 +36,7 @@ def get_available_tables(
     return query.order_by(Table.capacity.asc()).all()
 
 
-def book_reservation(db: Session, data: ReservationCreate):
+def book_reservation(db: Session, data: ReservationCreate, user_id: int | None = None):
     # Check for conflicts
     conflict = db.query(Reservation).filter(
         Reservation.table_id == data.table_id,
@@ -49,6 +50,7 @@ def book_reservation(db: Session, data: ReservationCreate):
 
     reservation = Reservation(
         table_id=data.table_id,
+        user_id=user_id,
         guest_name=data.guest_name,
         guest_email=data.guest_email,
         date=data.date,
@@ -56,6 +58,52 @@ def book_reservation(db: Session, data: ReservationCreate):
         end_time=data.end_time,
     )
     db.add(reservation)
+    db.commit()
+    db.refresh(reservation)
+
+    table = db.query(Table).filter(Table.id == data.table_id).first()
+    send_confirmation_email(
+        guest_name=reservation.guest_name,
+        guest_email=reservation.guest_email,
+        date=str(reservation.date),
+        start_time=reservation.start_time.strftime("%H:%M"),
+        end_time=reservation.end_time.strftime("%H:%M"),
+        table_label=table.label if table else "N/A",
+    )
+
+    return reservation
+
+
+def update_reservation(db: Session, reservation_id: int, data: ReservationUpdate):
+    reservation = db.query(Reservation).filter(
+        Reservation.id == reservation_id,
+        Reservation.status == "confirmed",
+    ).first()
+
+    if not reservation:
+        raise HTTPException(status_code=404, detail="Reservation not found or already cancelled")
+
+    update_data = data.model_dump(exclude_unset=True)
+
+    new_table_id = update_data.get("table_id", reservation.table_id)
+    new_start = update_data.get("start_time", reservation.start_time)
+    new_end = update_data.get("end_time", reservation.end_time)
+
+    if "table_id" in update_data or "start_time" in update_data or "end_time" in update_data:
+        conflict = db.query(Reservation).filter(
+            Reservation.table_id == new_table_id,
+            Reservation.status == "confirmed",
+            Reservation.start_time < new_end,
+            Reservation.end_time > new_start,
+            Reservation.id != reservation_id,
+        ).first()
+
+        if conflict:
+            raise HTTPException(status_code=409, detail="Table is already reserved for this time slot")
+
+    for key, value in update_data.items():
+        setattr(reservation, key, value)
+
     db.commit()
     db.refresh(reservation)
     return reservation
@@ -73,4 +121,13 @@ def cancel_reservation(db: Session, reservation_id: int):
     reservation.status = "cancelled"
     db.commit()
     db.refresh(reservation)
+
+    table = db.query(Table).filter(Table.id == reservation.table_id).first()
+    send_cancellation_email(
+        guest_name=reservation.guest_name,
+        guest_email=reservation.guest_email,
+        date=str(reservation.date),
+        table_label=table.label if table else "N/A",
+    )
+
     return reservation
