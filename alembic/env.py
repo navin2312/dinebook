@@ -6,7 +6,15 @@ from sqlalchemy import pool
 
 from alembic import context
 from app.database import Base
-from app.models import Restaurant, Table, Reservation
+from app.models import (
+    User, Restaurant, Table, Reservation, Review,
+    RestaurantPhoto, ReviewPhoto, MenuItem,
+    Wishlist, City, Collection, CollectionRestaurant,
+    PushSubscription, WaitlistEntry, GroupBooking, GroupBookingGuest,
+    LoyaltyAccount, LoyaltyTransaction, PromoCode, PromoUsage,
+    Payment, DynamicPriceRule, Commission, SubscriptionPlan, UserSubscription, Referral,
+    Badge, UserBadge, OAuthAccount, BlogPost, Event, EventBooking,
+)
 
 config = context.config
 

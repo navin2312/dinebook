@@ -15,17 +15,37 @@ services:
       timeout: 5s
       retries: 5
 
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
   app:
     build: .
     ports:
       - "3000:3000"
     environment:
       DATABASE_URL: postgresql://hms:hms_password@db:5432/hms
+      REDIS_URL: redis://redis:6379/0
+      UPLOAD_DIR: /app/uploads
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - uploads:/app/uploads
     command: >
       sh -c "alembic upgrade head && python seed.py && uvicorn app.main:app --host 0.0.0.0 --port 3000"
 
 volumes:
   pgdata:
+  redisdata:
+  uploads:
