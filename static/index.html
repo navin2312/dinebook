@@ -3,103 +3,193 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Golden Fork - Reservations</title>
+    <title>The Golden Fork - Fine Dining Reservations</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-    <header>
-        <h1>The Golden Fork</h1>
-        <nav id="nav">
-            <span id="nav-auth"></span>
-        </nav>
-    </header>
 
-    <main>
-        <!-- Auth Section -->
-        <section id="auth-section" class="card">
-            <div class="tabs">
-                <button class="tab active" data-tab="login">Login</button>
-                <button class="tab" data-tab="register">Register</button>
+    <!-- ── NAVBAR ─────────────────────────────────── -->
+    <nav class="navbar">
+        <div class="nav-inner">
+            <a href="/" class="logo">
+                <span class="logo-icon">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
+                    </svg>
+                </span>
+                <span class="logo-text">The Golden Fork</span>
+            </a>
+            <div id="nav-auth"></div>
+        </div>
+    </nav>
+
+    <!-- ── HERO / AUTH ────────────────────────────── -->
+    <section id="auth-section" class="hero">
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+            <h1 class="hero-title">Reserve Your<br><span class="accent">Perfect Table</span></h1>
+            <p class="hero-subtitle">Experience exquisite dining at The Golden Fork. Book your table in seconds.</p>
+
+            <div class="auth-card glass">
+                <div class="auth-tabs">
+                    <button class="auth-tab active" data-tab="login">Sign In</button>
+                    <button class="auth-tab" data-tab="register">Create Account</button>
+                    <div class="auth-tab-indicator"></div>
+                </div>
+
+                <form id="login-form" class="auth-form active">
+                    <div class="input-group">
+                        <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                        <input type="email" id="login-email" placeholder="Email address" required>
+                    </div>
+                    <div class="input-group">
+                        <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        <input type="password" id="login-password" placeholder="Password" required>
+                    </div>
+                    <button type="submit" class="btn btn-gold btn-full">
+                        <span>Sign In</span>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
+                    </button>
+                    <p id="login-error" class="form-error"></p>
+                </form>
+
+                <form id="register-form" class="auth-form">
+                    <div class="input-group">
+                        <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        <input type="text" id="reg-name" placeholder="Full name" required>
+                    </div>
+                    <div class="input-group">
+                        <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                        <input type="email" id="reg-email" placeholder="Email address" required>
+                    </div>
+                    <div class="input-group">
+                        <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        <input type="password" id="reg-password" placeholder="Password" required>
+                    </div>
+                    <button type="submit" class="btn btn-gold btn-full">
+                        <span>Create Account</span>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
+                    </button>
+                    <p id="reg-error" class="form-error"></p>
+                </form>
             </div>
+        </div>
+    </section>
 
-            <form id="login-form" class="tab-content active">
-                <h2>Login</h2>
-                <input type="email" id="login-email" placeholder="Email" required>
-                <input type="password" id="login-password" placeholder="Password" required>
-                <button type="submit" class="btn btn-primary">Login</button>
-                <p id="login-error" class="error"></p>
-            </form>
+    <!-- ── DASHBOARD ──────────────────────────────── -->
+    <section id="dashboard" class="hidden">
 
-            <form id="register-form" class="tab-content">
-                <h2>Create Account</h2>
-                <input type="text" id="reg-name" placeholder="Full Name" required>
-                <input type="email" id="reg-email" placeholder="Email" required>
-                <input type="password" id="reg-password" placeholder="Password" required>
-                <button type="submit" class="btn btn-primary">Register</button>
-                <p id="reg-error" class="error"></p>
-            </form>
-        </section>
+        <!-- Welcome Banner -->
+        <div class="welcome-banner">
+            <div class="welcome-inner">
+                <div>
+                    <h2 class="welcome-title">Welcome back, <span id="welcome-name"></span></h2>
+                    <p class="welcome-sub">Ready to reserve your next dining experience?</p>
+                </div>
+                <div class="welcome-stats">
+                    <div class="stat">
+                        <span class="stat-num" id="stat-active">0</span>
+                        <span class="stat-label">Active</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-num" id="stat-total">0</span>
+                        <span class="stat-label">Total</span>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-        <!-- Dashboard (shown after login) -->
-        <section id="dashboard" class="hidden">
-            <!-- Search Available Tables -->
-            <div class="card">
-                <h2>Find Available Tables</h2>
+        <div class="dashboard-grid">
+
+            <!-- Search Card -->
+            <div class="card card-search">
+                <div class="card-header">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    <h2>Find a Table</h2>
+                </div>
                 <form id="search-form">
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="search-date">Date</label>
+                    <div class="search-grid">
+                        <div class="input-group">
+                            <label>Date</label>
                             <input type="date" id="search-date" required>
                         </div>
-                        <div class="form-group">
-                            <label for="search-start">Start Time</label>
+                        <div class="input-group">
+                            <label>Start Time</label>
                             <input type="time" id="search-start" required>
                         </div>
-                        <div class="form-group">
-                            <label for="search-end">End Time</label>
+                        <div class="input-group">
+                            <label>End Time</label>
                             <input type="time" id="search-end" required>
                         </div>
-                        <div class="form-group">
-                            <label for="search-party">Party Size</label>
+                        <div class="input-group">
+                            <label>Party Size</label>
                             <input type="number" id="search-party" min="1" max="20" placeholder="Any">
                         </div>
                     </div>
-                    <button type="submit" class="btn btn-primary">Search</button>
+                    <button type="submit" class="btn btn-gold btn-full">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                        <span>Search Available Tables</span>
+                    </button>
                 </form>
+
                 <div id="tables-results"></div>
             </div>
 
-            <!-- Booking Form (hidden until table selected) -->
-            <div id="booking-section" class="card hidden">
-                <h2>Complete Your Reservation</h2>
-                <form id="booking-form">
-                    <input type="hidden" id="book-table-id">
-                    <p id="book-table-info" class="table-info"></p>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="book-name">Guest Name</label>
-                            <input type="text" id="book-name" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="book-email">Guest Email</label>
-                            <input type="email" id="book-email" required>
-                        </div>
-                    </div>
-                    <button type="submit" class="btn btn-primary">Confirm Reservation</button>
-                    <button type="button" class="btn btn-secondary" onclick="hideBooking()">Cancel</button>
-                </form>
-            </div>
-
-            <!-- My Reservations -->
-            <div class="card">
-                <h2>My Reservations</h2>
-                <button class="btn btn-secondary" onclick="loadReservations()">Refresh</button>
+            <!-- Reservations Card -->
+            <div class="card card-reservations">
+                <div class="card-header">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                    <h2>My Reservations</h2>
+                    <button class="btn-icon" onclick="loadReservations()" title="Refresh">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                    </button>
+                </div>
                 <div id="reservations-list"></div>
             </div>
-        </section>
-    </main>
+        </div>
 
-    <div id="toast" class="toast hidden"></div>
+        <!-- Booking Modal -->
+        <div id="booking-modal" class="modal hidden">
+            <div class="modal-backdrop"></div>
+            <div class="modal-content glass">
+                <button class="modal-close" onclick="hideBooking()">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+                <div class="modal-header">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
+                    <h2>Complete Your Reservation</h2>
+                </div>
+                <p id="book-table-info" class="booking-info"></p>
+                <form id="booking-form">
+                    <input type="hidden" id="book-table-id">
+                    <div class="input-group">
+                        <label>Guest Name</label>
+                        <input type="text" id="book-name" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Guest Email</label>
+                        <input type="email" id="book-email" required>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn btn-ghost" onclick="hideBooking()">Cancel</button>
+                        <button type="submit" class="btn btn-gold">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 12 2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
+                            <span>Confirm Reservation</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- Toast -->
+    <div id="toast" class="toast hidden">
+        <div class="toast-icon"></div>
+        <span class="toast-msg"></span>
+    </div>
 
     <script src="/static/app.js"></script>
 </body>
