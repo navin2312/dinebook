@@ -1,8 +1,17 @@
 __pycache__/
 *.pyc
 .env
+.env.local
+.env.production
 *.egg-info/
 dist/
 build/
 .venv/
 node_modules/
+uploads/
+*.log
+.coverage
+htmlcov/
+.pytest_cache/
+*.db
+*.sqlite3

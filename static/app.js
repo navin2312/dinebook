@@ -32,6 +32,19 @@ function showToast(message, type = 'success') {
     toast._timer = setTimeout(() => toast.classList.add('hidden'), 3500);
 }
 
+// ── Loading Helper ───────────────────────────────────
+
+function setLoading(btn, loading) {
+    if (loading) {
+        btn.dataset.origText = btn.innerHTML;
+        btn.innerHTML = '<span class="spinner"></span> Loading...';
+        btn.disabled = true;
+    } else {
+        btn.innerHTML = btn.dataset.origText || btn.innerHTML;
+        btn.disabled = false;
+    }
+}
+
 // ── Dark Mode ────────────────────────────────────────
 
 function toggleTheme() {
@@ -127,12 +140,15 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
     const btn = e.target.querySelector('button[type="submit"]');
     const errEl = document.getElementById('login-error');
     errEl.textContent = '';
-    btn.disabled = true;
+
+    const email = document.getElementById('login-email').value;
+    const password = document.getElementById('login-password').value;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { errEl.textContent = 'Please enter a valid email address.'; return; }
+    if (password.length < 8) { errEl.textContent = 'Password must be at least 8 characters.'; return; }
+
+    setLoading(btn, true);
     try {
-        const body = new URLSearchParams({
-            username: document.getElementById('login-email').value,
-            password: document.getElementById('login-password').value,
-        });
+        const body = new URLSearchParams({ username: email, password });
         const data = await api('/auth/login', { method: 'POST', body });
         token = data.access_token;
         localStorage.setItem('token', token);
@@ -141,7 +157,7 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
     } catch (err) {
         errEl.textContent = err.message;
     } finally {
-        btn.disabled = false;
+        setLoading(btn, false);
     }
 });
 
@@ -152,15 +168,19 @@ document.getElementById('register-form').addEventListener('submit', async (e) =>
     const btn = e.target.querySelector('button[type="submit"]');
     const errEl = document.getElementById('reg-error');
     errEl.textContent = '';
-    btn.disabled = true;
+
+    const name = document.getElementById('reg-name').value.trim();
+    const email = document.getElementById('reg-email').value.trim();
+    const password = document.getElementById('reg-password').value;
+    if (name.length < 2) { errEl.textContent = 'Full name must be at least 2 characters.'; return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { errEl.textContent = 'Please enter a valid email address.'; return; }
+    if (password.length < 8) { errEl.textContent = 'Password must be at least 8 characters.'; return; }
+
+    setLoading(btn, true);
     try {
         await api('/auth/register', {
             method: 'POST',
-            body: {
-                full_name: document.getElementById('reg-name').value,
-                email: document.getElementById('reg-email').value,
-                password: document.getElementById('reg-password').value,
-            },
+            body: { full_name: name, email, password },
         });
         // Apply referral code if provided
         const refCode = document.getElementById('reg-referral').value.trim();
@@ -172,7 +192,7 @@ document.getElementById('register-form').addEventListener('submit', async (e) =>
     } catch (err) {
         errEl.textContent = err.message;
     } finally {
-        btn.disabled = false;
+        setLoading(btn, false);
     }
 });
 
@@ -217,7 +237,8 @@ window.addEventListener('hashchange', router);
 // ── Browse Page ──────────────────────────────────────
 // ══════════════════════════════════════════════════════
 
-let browseState = { q: '', cuisine: '', priceRange: '', minRating: '', sortBy: 'rating', city: '' };
+let browseState = JSON.parse(sessionStorage.getItem('browseState') || 'null') || { q: '', cuisine: '', priceRange: '', minRating: '', sortBy: 'rating', city: '' };
+function saveBrowseState() { sessionStorage.setItem('browseState', JSON.stringify(browseState)); }
 
 const CUISINES = ['North Indian', 'South Indian', 'Chinese', 'Italian', 'Japanese', 'Continental', 'American', 'Mediterranean'];
 
@@ -375,6 +396,7 @@ async function loadRestaurants() {
         </div>
     `).join('');
 
+    saveBrowseState();
     const params = new URLSearchParams();
     if (browseState.q) params.set('q', browseState.q);
     if (browseState.cuisine) params.set('cuisine', browseState.cuisine);
@@ -732,7 +754,7 @@ async function validatePromo() {
 document.getElementById('booking-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = e.target.querySelector('button[type="submit"]');
-    btn.disabled = true;
+    setLoading(btn, true);
 
     try {
         await api(`/restaurants/${detailBookingState.restaurantId}/book`, {
@@ -752,7 +774,7 @@ document.getElementById('booking-form').addEventListener('submit', async (e) => 
     } catch (err) {
         showToast(err.message, 'error');
     } finally {
-        btn.disabled = false;
+        setLoading(btn, false);
     }
 });
 
@@ -785,7 +807,7 @@ document.getElementById('review-form').addEventListener('submit', async (e) => {
     const rating = parseInt(document.getElementById('review-rating').value);
     if (rating < 1) { showToast('Please select a rating', 'error'); return; }
     const btn = e.target.querySelector('button[type="submit"]');
-    btn.disabled = true;
+    setLoading(btn, true);
     try {
         const restaurantId = parseInt(document.getElementById('review-restaurant-id').value);
         const result = await api('/reviews', {
@@ -807,7 +829,7 @@ document.getElementById('review-form').addEventListener('submit', async (e) => {
     } catch (err) {
         showToast(err.message, 'error');
     } finally {
-        btn.disabled = false;
+        setLoading(btn, false);
     }
 });
 

@@ -1,5 +1,7 @@
+import re
 import datetime as dt
-from fastapi import APIRouter, Depends, Query
+import logging
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import User
@@ -14,7 +16,9 @@ from app.services.review_service import get_reviews
 from app.services.booking_service import auto_book
 from app.auth import get_current_user
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/restaurants", tags=["restaurants"])
+TIME_SLOT_RE = re.compile(r"^\d{2}:\d{2}$")
 
 
 @router.get("")
@@ -106,12 +110,26 @@ def book_restaurant(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    hour, minute = map(int, data.time_slot.split(":"))
-    start_time = dt.datetime.combine(data.date, dt.time(hour, minute))
+    if data.party_size < 1 or data.party_size > 20:
+        raise HTTPException(status_code=422, detail="Party size must be between 1 and 20")
+    if not TIME_SLOT_RE.match(data.time_slot):
+        raise HTTPException(status_code=422, detail="Invalid time slot format, expected HH:MM")
+    if not data.guest_name or len(data.guest_name.strip()) < 2:
+        raise HTTPException(status_code=422, detail="Guest name is required")
+    if data.date < dt.date.today():
+        raise HTTPException(status_code=422, detail="Cannot book for a past date")
+
+    try:
+        hour, minute = map(int, data.time_slot.split(":"))
+        start_time = dt.datetime.combine(data.date, dt.time(hour, minute))
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=422, detail="Invalid time slot")
+
     end_time = start_time + dt.timedelta(hours=1)
 
     reservation = auto_book(
         db, restaurant_id, data.date, start_time, end_time,
-        data.party_size, current_user.id, data.guest_name, data.guest_email,
+        data.party_size, current_user.id, data.guest_name.strip(), data.guest_email.strip(),
     )
+    logger.info(f"Booking created: reservation={reservation.id} user={current_user.id}")
     return {"reservation": ReservationResponse.model_validate(reservation)}

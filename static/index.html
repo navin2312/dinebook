@@ -13,9 +13,10 @@
     <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+    <a href="#app-content" class="skip-link">Skip to main content</a>
 
     <!-- ── NAVBAR ─────────────────────────────────── -->
-    <nav class="navbar">
+    <nav class="navbar" role="navigation" aria-label="Main navigation">
         <div class="nav-inner">
             <a href="#" class="logo" onclick="navigate('')">
                 <span class="logo-icon">
@@ -26,10 +27,10 @@
                 <span class="logo-text">DineBook</span>
             </a>
             <div class="nav-links" id="nav-links">
-                <a href="#" class="nav-link active" data-route="" onclick="navigate('')">Browse</a>
-                <a href="#my" class="nav-link" data-route="my" onclick="navigate('my')">My Reservations</a>
-                <a href="#profile" class="nav-link" data-route="profile" onclick="navigate('profile')">Profile</a>
-                <a href="#admin" class="nav-link nav-admin-link" data-route="admin" onclick="navigate('admin')" style="display:none">Admin</a>
+                <a href="#" class="nav-link active" data-route="" onclick="navigate('')" aria-label="Browse restaurants">Browse</a>
+                <a href="#my" class="nav-link" data-route="my" onclick="navigate('my')" aria-label="My Reservations">My Reservations</a>
+                <a href="#profile" class="nav-link" data-route="profile" onclick="navigate('profile')" aria-label="User Profile">Profile</a>
+                <a href="#admin" class="nav-link nav-admin-link" data-route="admin" onclick="navigate('admin')" style="display:none" aria-label="Admin panel">Admin</a>
             </div>
             <div class="nav-right">
                 <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark mode" aria-label="Toggle dark mode">
@@ -100,7 +101,7 @@
     <main id="app-content" class="hidden"></main>
 
     <!-- ── BOOKING MODAL ─────────────────────────── -->
-    <div id="booking-modal" class="modal hidden">
+    <div id="booking-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Complete your reservation">
         <div class="modal-backdrop" onclick="hideBooking()"></div>
         <div class="modal-content glass">
             <button class="modal-close" onclick="hideBooking()">
@@ -140,7 +141,7 @@
     </div>
 
     <!-- ── REVIEW MODAL ──────────────────────────── -->
-    <div id="review-modal" class="modal hidden">
+    <div id="review-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Write a review">
         <div class="modal-backdrop" onclick="hideReviewModal()"></div>
         <div class="modal-content glass">
             <button class="modal-close" onclick="hideReviewModal()">
@@ -178,16 +179,16 @@
     </div>
 
     <!-- ── CONFETTI CANVAS ─────────────────────── -->
-    <canvas id="confetti-canvas"></canvas>
+    <canvas id="confetti-canvas" aria-hidden="true"></canvas>
 
     <!-- Toast -->
-    <div id="toast" class="toast hidden">
+    <div id="toast" class="toast hidden" aria-live="polite">
         <div class="toast-icon"></div>
         <span class="toast-msg"></span>
     </div>
 
     <!-- ── MOBILE BOTTOM NAV ──────────────────── -->
-    <nav class="mobile-nav" id="mobile-nav">
+    <nav class="mobile-nav" id="mobile-nav" role="navigation" aria-label="Mobile navigation">
         <a href="#" class="mobile-nav-item active" data-route="" onclick="navigate('')">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
             <span>Browse</span>
@@ -207,5 +208,6 @@
     </nav>
 
     <script src="/static/app.js"></script>
+    <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/static/sw.js').catch(() => {});</script>
 </body>
 </html>
