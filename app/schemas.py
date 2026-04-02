@@ -51,16 +51,8 @@ class TableResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
-class PhotoResponse(BaseModel):
-    id: int
-    image_url: str
-    caption: Optional[str] = None
-    model_config = {"from_attributes": True}
-
-
 class RestaurantDetail(RestaurantCard):
     tables: list[TableResponse] = []
-    photos: list[PhotoResponse] = []
 
 
 # ── Review ────────────────────────────────────────────

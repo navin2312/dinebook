@@ -731,6 +731,33 @@ body {
     text-overflow: ellipsis;
 }
 
+.slot-book-action {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+}
+
+.slot-book-action .slot-summary {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 0.8rem;
+    text-align: center;
+}
+
+.slot-book-action .slot-summary strong {
+    color: var(--gold);
+}
+
+.btn-book-card {
+    margin-top: 0.8rem;
+    padding: 0.6rem 1rem;
+    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+}
+
 /* ── Restaurant Detail Page ────────────────────────── */
 .detail-hero {
     position: relative;

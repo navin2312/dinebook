@@ -3,7 +3,6 @@ from sqlalchemy.orm import Session
 from fastapi import HTTPException
 from app.models import Table, Reservation
 from app.schemas import ReservationCreate, ReservationUpdate
-from app.email import send_confirmation_email, send_cancellation_email
 
 
 def auto_book(
@@ -55,16 +54,6 @@ def auto_book(
     db.add(reservation)
     db.commit()
     db.refresh(reservation)
-
-    send_confirmation_email(
-        guest_name=guest_name,
-        guest_email=guest_email,
-        date=str(date),
-        start_time=start_time.strftime("%H:%M"),
-        end_time=end_time.strftime("%H:%M"),
-        table_label=table.label,
-    )
-
     return reservation
 
 
@@ -119,17 +108,6 @@ def book_reservation(db: Session, data: ReservationCreate, user_id: int | None =
     db.add(reservation)
     db.commit()
     db.refresh(reservation)
-
-    table = db.query(Table).filter(Table.id == data.table_id).first()
-    send_confirmation_email(
-        guest_name=reservation.guest_name,
-        guest_email=reservation.guest_email,
-        date=str(reservation.date),
-        start_time=reservation.start_time.strftime("%H:%M"),
-        end_time=reservation.end_time.strftime("%H:%M"),
-        table_label=table.label if table else "N/A",
-    )
-
     return reservation
 
 
@@ -179,13 +157,4 @@ def cancel_reservation(db: Session, reservation_id: int):
     reservation.status = "cancelled"
     db.commit()
     db.refresh(reservation)
-
-    table = db.query(Table).filter(Table.id == reservation.table_id).first()
-    send_cancellation_email(
-        guest_name=reservation.guest_name,
-        guest_email=reservation.guest_email,
-        date=str(reservation.date),
-        table_label=table.label if table else "N/A",
-    )
-
     return reservation

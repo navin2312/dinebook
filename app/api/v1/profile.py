@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from app.database import get_db
-from app.models import User, Review, LoyaltyAccount, UserBadge, Badge
+from app.models import User, Review
 from app.auth import get_current_user, hash_password, verify_password
 
 router = APIRouter(tags=["profile"])
@@ -26,13 +26,6 @@ def get_profile(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    loyalty = db.query(LoyaltyAccount).filter(LoyaltyAccount.user_id == current_user.id).first()
-    badges = (
-        db.query(Badge)
-        .join(UserBadge, UserBadge.badge_id == Badge.id)
-        .filter(UserBadge.user_id == current_user.id)
-        .all()
-    )
     return {
         "id": current_user.id,
         "email": current_user.email,
@@ -42,14 +35,7 @@ def get_profile(
         "avatar_url": current_user.avatar_url,
         "is_admin": current_user.is_admin,
         "default_city": current_user.default_city,
-        "referral_code": current_user.referral_code,
         "created_at": current_user.created_at,
-        "loyalty": {
-            "points_balance": loyalty.points_balance if loyalty else 0,
-            "lifetime_points": loyalty.lifetime_points if loyalty else 0,
-            "tier": loyalty.tier if loyalty else "bronze",
-        },
-        "badges": [{"id": b.id, "name": b.name, "slug": b.slug, "icon": b.icon} for b in badges],
     }
 
 

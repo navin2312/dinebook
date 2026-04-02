@@ -1,6 +1,6 @@
 # DineBook
 
-A full-stack restaurant discovery and booking platform.
+A full-stack restaurant discovery and booking platform built with FastAPI and PostgreSQL.
 
 ---
 
@@ -8,110 +8,132 @@ A full-stack restaurant discovery and booking platform.
 
 ### Browse & Search
 - Search restaurants by name, cuisine, or city
-- Filter by price range, rating, and availability
-- Curated collections and featured restaurants
-- City-based discovery with geolocation support
-- Personalized recommendations
+- Filter by price range and rating
+- Sort by rating, price, or discount
 
 ### Restaurant Details
-- Photo galleries with captions
-- Full menu with categories, prices, and dietary labels (vegetarian)
-- Operating hours, address, and map coordinates
-- Dynamic pricing rules based on day/time
-- Restaurant events and ticketed experiences
+- Full menu with categories, prices, and dietary labels (veg/non-veg)
+- Operating hours, address, and price range
+- User reviews with star ratings
 
 ### Booking System
-- Real-time table availability with WebSocket slot updates
-- Party size selection and time-slot booking
-- Group bookings with invite codes and guest management
-- Waitlist with automatic notifications when slots open
-- Booking reminders via email
-- No-show tracking and penalty system
+- Real-time table availability by date and party size
+- Automatic table assignment (picks the smallest available table that fits)
+- 1-hour time slot booking
+- View, manage, and cancel reservations
 
 ### Reviews & Ratings
-- Star ratings and written reviews
-- Review photo uploads
-- Aggregate rating and review count per restaurant
+- Star ratings (1-5) with written reviews
+- Aggregate rating auto-calculated on restaurant cards
+- Sort reviews by newest, highest, or lowest
 
 ### User Profile
-- JWT-based authentication (register, login, token refresh)
-- OAuth account linking
-- Profile management (avatar, phone, bio, default city)
-- Booking history and upcoming reservations
-- Wishlist / saved restaurants
-- Achievement badges (e.g., review milestones, booking streaks)
-- Referral program with unique referral codes
+- JWT-based authentication (register & login)
+- Profile management (name, phone, bio, avatar)
+- Password change
+- Booking history and review history
 
 ### Admin Dashboard
-- Analytics and reporting
-- Restaurant CRUD management
-- User management
-- Dynamic pricing and commission configuration
-- Audit logging for all admin actions
-
-### Monetization
-- Loyalty points program with tiered accounts (bronze, silver, gold)
-- Promo codes with configurable discount types, limits, and validity
-- Subscription plans (monthly/yearly) with feature gating
-- Payment processing (mock Razorpay integration)
-- Commission management per restaurant
-
-### Content
-- Blog posts with cover images and publishing workflow
-- Social sharing (restaurant and booking links)
-- Push notification subscriptions
-
-### Progressive Web App (PWA)
-- Web app manifest for install-to-home-screen
-- Standalone display mode
-- Responsive mobile-first design
-
-### Other
-- Dark mode support
-- Internationalization (i18n) with English and Hindi locales
-- Rate limiting (configurable per endpoint)
-- Security headers (X-Content-Type-Options, X-Frame-Options, XSS protection)
-- Request logging middleware
-- Redis caching layer
-- Multi-stage Docker build with non-root user
+- Platform stats (total users, restaurants, reservations, reviews)
+- Restaurant management (edit, deactivate)
+- User management (toggle admin access)
 
 ---
 
 ## Tech Stack
 
-| Layer         | Technology                      |
-|---------------|---------------------------------|
-| Backend       | FastAPI 0.115, Python 3.12      |
-| Database      | PostgreSQL 16 (Alpine)          |
-| Cache         | Redis 7 (Alpine)                |
-| ORM           | SQLAlchemy 2.0                  |
-| Migrations    | Alembic 1.14                    |
+| Layer         | Technology                         |
+|---------------|------------------------------------|
+| Backend       | FastAPI 0.115, Python 3.12+        |
+| Database      | PostgreSQL 18                      |
+| ORM           | SQLAlchemy 2.0                     |
 | Auth          | JWT (python-jose) + passlib/bcrypt |
-| Validation    | Pydantic 2.10                   |
-| Frontend      | Vanilla JS SPA                  |
-| Email         | aiosmtplib + Jinja2 templates   |
-| Scheduling    | APScheduler                     |
-| Real-time     | WebSockets                      |
-| Rate Limiting | SlowAPI                         |
-| Containerization | Docker Compose              |
-| Testing       | pytest + pytest-cov + httpx     |
+| Validation    | Pydantic 2.10                      |
+| Frontend      | Vanilla JS (SPA with hash routing) |
+| Rate Limiting | SlowAPI                            |
+
+---
+
+## Database Schema
+
+7 tables with the following relationships:
+
+```
+USERS ──┬── has many ──► RESERVATIONS ◄── has many ──┬── TABLES
+        │                                             │
+        └── has many ──► REVIEWS ◄── has many ────────┤
+                                                      │
+                                            RESTAURANTS ──┬── has many ──► MENU_ITEMS
+                                                          │
+                                                          └── has many ──► TABLES
+
+CITIES (standalone lookup table)
+```
 
 ---
 
 ## Quick Start
 
+### Prerequisites
+- Python 3.12+
+- PostgreSQL 18 (running locally)
+
+### 1. Clone the repository
+
 ```bash
-# Clone the repository
-git clone <repo-url> dinebook
+git clone https://github.com/navin2312/dinebook.git
 cd dinebook
-
-# Start all services (PostgreSQL, Redis, App)
-docker compose up --build -d
-
-# The app runs migrations and seeds demo data automatically.
-# Visit the application:
-open http://localhost:3000
 ```
+
+### 2. Create a virtual environment
+
+```bash
+python -m venv .venv
+
+# On Windows (PowerShell)
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
+.venv\Scripts\Activate.ps1
+
+# On Mac/Linux
+source .venv/bin/activate
+```
+
+### 3. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Set up the database
+
+Create a PostgreSQL database and user:
+
+```sql
+CREATE USER hms WITH PASSWORD 'hms_password';
+CREATE DATABASE hms OWNER hms;
+```
+
+### 5. Configure environment
+
+Copy `.env.example` to `.env` and update the values:
+
+```bash
+cp .env.example .env
+```
+
+### 6. Seed demo data
+
+```bash
+python seed.py
+```
+
+### 7. Run the app
+
+```bash
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+Visit **http://localhost:8000**
 
 ### Default Credentials
 
@@ -123,27 +145,17 @@ open http://localhost:3000
 
 ## Environment Variables
 
-The application is configured via environment variables. Defaults are provided for local development.
-
-| Variable                   | Default                                          | Description                          |
-|----------------------------|--------------------------------------------------|--------------------------------------|
-| `DATABASE_URL`             | `postgresql://hms:hms_password@localhost:5432/hms`| PostgreSQL connection string         |
-| `DATABASE_URL_REPLICA`     | *(empty)*                                        | Read-replica connection (optional)   |
-| `REDIS_URL`                | `redis://localhost:6379/0`                       | Redis connection string              |
-| `SECRET_KEY`               | *(random on startup)*                            | JWT signing key                      |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | `60`                                          | JWT token lifetime in minutes        |
-| `UPLOAD_DIR`               | `./uploads`                                      | File upload directory                |
-| `SMTP_HOST`                | *(empty)*                                        | SMTP server hostname                 |
-| `SMTP_PORT`                | `587`                                            | SMTP server port                     |
-| `SMTP_USER`                | *(empty)*                                        | SMTP username                        |
-| `SMTP_PASS`                | *(empty)*                                        | SMTP password                        |
-| `FROM_EMAIL`               | `noreply@dinebook.local`                         | Sender email address                 |
-| `RATE_LIMIT_DEFAULT`       | `60/minute`                                      | Default rate limit                   |
-| `RATE_LIMIT_AUTH`          | `10/minute`                                      | Auth endpoint rate limit             |
-| `CORS_ORIGINS`             | `*`                                              | Allowed CORS origins (comma-separated)|
-| `DB_POOL_SIZE`             | `10`                                             | SQLAlchemy connection pool size      |
-| `DB_MAX_OVERFLOW`          | `20`                                             | SQLAlchemy max overflow connections  |
-| `LOG_LEVEL`                | `INFO`                                           | Logging level                        |
+| Variable                     | Default                                           | Description                    |
+|------------------------------|---------------------------------------------------|--------------------------------|
+| `DATABASE_URL`               | `postgresql://hms:hms_password@localhost:5432/hms` | PostgreSQL connection string   |
+| `SECRET_KEY`                 | *(random on startup)*                             | JWT signing key                |
+| `ACCESS_TOKEN_EXPIRE_MINUTES`| `60`                                              | JWT token lifetime in minutes  |
+| `CORS_ORIGINS`               | `*`                                               | Allowed CORS origins           |
+| `RATE_LIMIT_DEFAULT`         | `60/minute`                                       | Default rate limit             |
+| `RATE_LIMIT_AUTH`            | `10/minute`                                       | Auth endpoint rate limit       |
+| `DB_POOL_SIZE`               | `10`                                              | Connection pool size           |
+| `DB_MAX_OVERFLOW`            | `20`                                              | Max overflow connections       |
+| `LOG_LEVEL`                  | `INFO`                                            | Logging level                  |
 
 ---
 
@@ -152,102 +164,97 @@ The application is configured via environment variables. Defaults are provided f
 ```
 dinebook/
 ├── app/
-│   ├── main.py                 # FastAPI application entry point
-│   ├── config.py               # Settings (env vars)
-│   ├── database.py             # SQLAlchemy engine & session
-│   ├── models.py               # All ORM models
-│   ├── schemas.py              # Pydantic request/response schemas
-│   ├── auth.py                 # JWT utilities
-│   ├── cache.py                # Redis caching helpers
+│   ├── main.py                 # App entry point, middleware, route registration
+│   ├── config.py               # Settings from environment variables
+│   ├── database.py             # SQLAlchemy engine, session, Base
+│   ├── models.py               # 7 database table definitions
+│   ├── schemas.py              # Pydantic request/response validation
+│   ├── auth.py                 # JWT + password hashing utilities
 │   ├── middleware.py           # Request logging middleware
-│   ├── email.py                # Email sending (aiosmtplib)
-│   ├── upload.py               # File upload handling
-│   ├── services/               # Business logic layer
-│   │   ├── booking_service.py
-│   │   ├── review_service.py
-│   │   └── restaurant_service.py
-│   ├── email_templates/        # Jinja2 email templates
-│   └── api/v1/                 # API route modules
-│       ├── auth.py             # Register, login, token refresh
-│       ├── restaurants.py      # Browse, search, detail
-│       ├── reservations.py     # Create, cancel, list bookings
-│       ├── reviews.py          # CRUD reviews with photos
-│       ├── profile.py          # User profile management
-│       ├── wishlist.py         # Save/unsave restaurants
-│       ├── menu.py             # Restaurant menus
-│       ├── cities.py           # City listing
-│       ├── cuisines.py         # Cuisine listing
-│       ├── collections.py      # Curated collections
-│       ├── waitlist.py         # Waitlist management
-│       ├── group.py            # Group bookings
-│       ├── loyalty.py          # Loyalty points & tiers
-│       ├── promo.py            # Promo code validation
-│       ├── payment.py          # Payment processing
-│       ├── subscription.py     # Subscription plans
-│       ├── referral.py         # Referral program
-│       ├── badges.py           # User achievement badges
-│       ├── notifications.py    # Push subscriptions
-│       ├── recommendations.py  # Personalized suggestions
-│       ├── share.py            # Social sharing
-│       ├── blog.py             # Blog posts
-│       ├── events.py           # Restaurant events
-│       ├── upload.py           # Image uploads
-│       └── admin/              # Admin-only endpoints
-│           ├── dashboard.py    # Analytics
-│           ├── restaurants.py  # Restaurant management
-│           ├── users.py        # User management
-│           └── pricing.py      # Dynamic pricing & commissions
-├── alembic/                    # Database migrations
+│   ├── services/
+│   │   ├── booking_service.py  # Table booking logic
+│   │   ├── restaurant_service.py # Search, filter, availability
+│   │   └── review_service.py   # Review creation + rating calculation
+│   └── api/v1/
+│       ├── auth.py             # Register, login, me
+│       ├── restaurants.py      # Browse, detail, slots, book
+│       ├── reservations.py     # My reservations, cancel, update
+│       ├── reviews.py          # Write reviews
+│       ├── profile.py          # Profile, password change
+│       ├── cities.py           # City list for filters
+│       ├── menu.py             # Restaurant menu
+│       └── admin/
+│           ├── dashboard.py    # Platform stats
+│           ├── restaurants.py  # Manage restaurants
+│           └── users.py        # Manage users
 ├── static/
-│   ├── index.html              # SPA entry point
-│   ├── app.js                  # Frontend application
-│   ├── style.css               # Styles (dark mode support)
-│   ├── manifest.json           # PWA manifest
-│   ├── locales/                # i18n translations (en, hi)
-│   └── icons/                  # App icons
-├── tests/                      # Test suite
-│   ├── conftest.py             # Fixtures & test database setup
-│   ├── test_auth.py
-│   ├── test_restaurants.py
-│   ├── test_reservations.py
-│   ├── test_reviews.py
-│   └── test_health.py
-├── uploads/                    # User-uploaded files (volume-mounted)
+│   ├── index.html              # SPA HTML shell
+│   ├── app.js                  # Frontend JavaScript
+│   ├── style.css               # Dark theme styling
+│   └── locales/                # i18n translations (en, hi)
 ├── seed.py                     # Demo data seeder
-├── docker-compose.yml          # Full stack orchestration
-├── Dockerfile                  # Multi-stage production build
 ├── requirements.txt            # Python dependencies
-├── pytest.ini                  # Test configuration
-└── alembic.ini                 # Alembic configuration
+├── .env.example                # Environment variable template
+└── .gitignore
 ```
 
 ---
 
-## API Documentation
+## API Endpoints
 
-Once the application is running, interactive API docs are available at:
+### Auth
+| Method | Endpoint           | Description         |
+|--------|--------------------|---------------------|
+| POST   | `/auth/register`   | Create new account  |
+| POST   | `/auth/login`      | Login, get JWT token|
+| GET    | `/auth/me`         | Get current user    |
 
-- **Swagger UI** -- [http://localhost:3000/docs](http://localhost:3000/docs)
-- **ReDoc** -- [http://localhost:3000/redoc](http://localhost:3000/redoc)
+### Restaurants
+| Method | Endpoint                              | Description              |
+|--------|---------------------------------------|--------------------------|
+| GET    | `/restaurants`                        | Search & filter          |
+| GET    | `/restaurants/{id}`                   | Restaurant detail        |
+| GET    | `/restaurants/{id}/available-slots`   | Check availability       |
+| GET    | `/restaurants/{id}/menu`              | Get menu                 |
+| GET    | `/restaurants/{id}/reviews`           | Get reviews              |
+| POST   | `/restaurants/{id}/book`              | Book a table             |
 
-All API routes are versioned under `/api/v1/`. Backwards-compatible unversioned routes are also available.
+### Reservations
+| Method | Endpoint                    | Description            |
+|--------|-----------------------------|------------------------|
+| GET    | `/reservations/my`          | My reservations        |
+| PATCH  | `/reservations/{id}`        | Update reservation     |
+| DELETE | `/reservations/{id}`        | Cancel reservation     |
 
----
+### Profile
+| Method | Endpoint              | Description          |
+|--------|-----------------------|----------------------|
+| GET    | `/profile`            | Get profile          |
+| PATCH  | `/profile`            | Update profile       |
+| PUT    | `/profile/password`   | Change password      |
+| GET    | `/profile/reviews`    | My reviews           |
 
-## Running Tests
+### Reviews
+| Method | Endpoint    | Description    |
+|--------|-------------|----------------|
+| POST   | `/reviews`  | Write a review |
 
-```bash
-# Run the full test suite with coverage
-pytest
+### Cities
+| Method | Endpoint   | Description |
+|--------|------------|-------------|
+| GET    | `/cities`  | List cities |
 
-# Run a specific test file
-pytest tests/test_auth.py
+### Admin (requires admin role)
+| Method | Endpoint                          | Description            |
+|--------|-----------------------------------|------------------------|
+| GET    | `/admin/dashboard`                | Platform stats         |
+| GET    | `/admin/restaurants/`             | List all restaurants   |
+| PATCH  | `/admin/restaurants/{id}`         | Edit restaurant        |
+| DELETE | `/admin/restaurants/{id}`         | Deactivate restaurant  |
+| GET    | `/admin/users/`                   | List all users         |
+| PATCH  | `/admin/users/{id}/toggle-admin`  | Toggle admin status    |
 
-# Run with verbose output
-pytest -v --tb=long
-```
-
-Test configuration is in `pytest.ini`. Coverage is reported for the `app/` package by default.
+API docs available at **http://localhost:8000/docs** (Swagger UI)
 
 ---
 

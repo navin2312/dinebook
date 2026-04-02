@@ -48,7 +48,7 @@ def search_restaurants(
 def get_restaurant_detail(db: Session, restaurant_id: int):
     restaurant = (
         db.query(Restaurant)
-        .options(joinedload(Restaurant.tables), joinedload(Restaurant.photos))
+        .options(joinedload(Restaurant.tables))
         .filter(Restaurant.id == restaurant_id, Restaurant.is_active == True)
         .first()
     )

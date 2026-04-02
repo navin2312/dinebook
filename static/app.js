@@ -1,7 +1,6 @@
 const API = '';
 let token = localStorage.getItem('token');
 let currentUser = null;
-let wishlistIds = new Set();
 
 // ── API Helper ───────────────────────────────────────
 
@@ -74,7 +73,6 @@ function updateAuthUI() {
         if (navLinks) navLinks.style.display = '';
         if (mobileNav) mobileNav.style.display = '';
 
-        // Show admin links if admin
         document.querySelectorAll('.nav-admin-link, .mobile-admin-link').forEach(el => {
             el.style.display = currentUser.is_admin ? '' : 'none';
         });
@@ -97,7 +95,6 @@ async function checkAuth() {
     if (!token) return updateAuthUI();
     try {
         currentUser = await api('/auth/me');
-        loadWishlist();
         updateAuthUI();
     } catch {
         token = null;
@@ -110,16 +107,8 @@ function logout() {
     token = null;
     currentUser = null;
     localStorage.removeItem('token');
-    wishlistIds.clear();
     updateAuthUI();
     showToast('Signed out successfully');
-}
-
-async function loadWishlist() {
-    try {
-        const data = await api('/wishlist');
-        wishlistIds = new Set((data.restaurants || []).map(r => r.id));
-    } catch { /* ignore */ }
 }
 
 // ── Auth Tabs ────────────────────────────────────────
@@ -182,11 +171,6 @@ document.getElementById('register-form').addEventListener('submit', async (e) =>
             method: 'POST',
             body: { full_name: name, email, password },
         });
-        // Apply referral code if provided
-        const refCode = document.getElementById('reg-referral').value.trim();
-        if (refCode) {
-            try { await api(`/referral/apply?code=${refCode}`, { method: 'POST' }); } catch {}
-        }
         showToast('Account created! Please sign in.');
         document.querySelector('[data-tab="login"]').click();
     } catch (err) {
@@ -209,7 +193,6 @@ function router() {
     const hash = window.location.hash.replace('#', '');
     const appContent = document.getElementById('app-content');
 
-    // Update active nav links (desktop + mobile)
     const routeBase = hash.startsWith('restaurant/') ? '' : hash.split('/')[0] || '';
     document.querySelectorAll('.nav-link, .mobile-nav-item').forEach(link => {
         link.classList.toggle('active', link.dataset.route === routeBase);
@@ -243,14 +226,9 @@ function saveBrowseState() { sessionStorage.setItem('browseState', JSON.stringif
 const CUISINES = ['North Indian', 'South Indian', 'Chinese', 'Italian', 'Japanese', 'Continental', 'American', 'Mediterranean'];
 
 async function renderBrowse(container) {
-    // Load collections and cities in parallel
-    let collections = [], cities = [];
+    let cities = [];
     try {
-        const [colData, cityData] = await Promise.all([
-            api('/collections').catch(() => ({ collections: [] })),
-            api('/cities').catch(() => ({ cities: [] })),
-        ]);
-        collections = colData.collections || [];
+        const cityData = await api('/cities').catch(() => ({ cities: [] }));
         cities = cityData.cities || [];
     } catch {}
 
@@ -274,24 +252,6 @@ async function renderBrowse(container) {
                     </div>
             </div>
         </div>
-
-        ${collections.length > 0 ? `
-        <div class="collections-section page-enter">
-            <h2>Featured Collections</h2>
-            <div class="collections-scroll">
-                ${collections.map(c => `
-                    <div class="collection-card" onclick="browseState.q=''; browseState.cuisine=''; loadRestaurants()">
-                        <img src="${c.image_url}" alt="${c.name}" loading="lazy">
-                        <div class="collection-card-overlay"></div>
-                        <div class="collection-card-text">
-                            <h4>${c.name}</h4>
-                            <p>${c.description || ''}</p>
-                        </div>
-                    </div>
-                `).join('')}
-            </div>
-        </div>
-        ` : ''}
 
         <div class="search-bar page-enter">
             <div class="search-bar-inner">
@@ -419,15 +379,11 @@ async function loadRestaurants() {
             const priceSymbols = '$'.repeat(r.price_range);
             const priceDimmed = '$'.repeat(4 - r.price_range);
             const open = isOpenNow(r.opening_time, r.closing_time);
-            const inWishlist = wishlistIds.has(r.id);
             return `
                 <div class="restaurant-card page-enter" onclick="navigate('restaurant/${r.id}')">
                     <div class="card-image">
                         <img src="${r.image_url}" alt="${r.name}" loading="lazy">
                         ${r.discount_percent > 0 ? `<div class="discount-badge">${r.discount_percent}% OFF</div>` : ''}
-                        <button class="wishlist-btn ${inWishlist ? 'active' : ''}" onclick="event.stopPropagation(); toggleWishlist(${r.id}, this)">
-                            <svg viewBox="0 0 24 24" fill="${inWishlist ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-                        </button>
                     </div>
                     <div class="card-body">
                         <div style="display:flex;justify-content:space-between;align-items:flex-start">
@@ -446,32 +402,16 @@ async function loadRestaurants() {
                             <span class="card-price">${priceSymbols}<span class="dimmed">${priceDimmed}</span></span>
                             <span class="card-address">${r.address}</span>
                         </div>
+                        <button class="btn btn-gold btn-full btn-book-card" onclick="event.stopPropagation(); navigate('restaurant/${r.id}')">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                            <span>Book Now</span>
+                        </button>
                     </div>
                 </div>
             `;
         }).join('');
     } catch (err) {
         grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><p>${err.message}</p></div>`;
-    }
-}
-
-async function toggleWishlist(restaurantId, btn) {
-    try {
-        if (wishlistIds.has(restaurantId)) {
-            await api(`/wishlist/${restaurantId}`, { method: 'DELETE' });
-            wishlistIds.delete(restaurantId);
-            btn.classList.remove('active');
-            btn.querySelector('svg').setAttribute('fill', 'none');
-            showToast('Removed from wishlist');
-        } else {
-            await api(`/wishlist/${restaurantId}`, { method: 'POST' });
-            wishlistIds.add(restaurantId);
-            btn.classList.add('active');
-            btn.querySelector('svg').setAttribute('fill', 'currentColor');
-            showToast('Added to wishlist');
-        }
-    } catch (err) {
-        showToast(err.message, 'error');
     }
 }
 
@@ -485,23 +425,20 @@ async function renderRestaurantDetail(container, id) {
     container.innerHTML = '<div style="padding:6rem 2rem;text-align:center;color:var(--text-muted)">Loading restaurant...</div>';
 
     try {
-        const [data, menuData, shareData] = await Promise.all([
+        const [data, menuData] = await Promise.all([
             api(`/restaurants/${id}`),
             api(`/restaurants/${id}/menu`).catch(() => ({ menu: {} })),
-            api(`/restaurants/${id}/share`).catch(() => null),
         ]);
 
         const r = data.restaurant;
         const reviews = data.reviews;
         const reviewTotal = data.review_total;
-        const photos = r.photos || [];
         const menuObj = menuData.menu || {};
         const menu = Object.entries(menuObj).map(([category, items]) => ({ category, items }));
 
         const priceSymbols = '$'.repeat(r.price_range);
         const today = new Date().toISOString().split('T')[0];
         const open = isOpenNow(r.opening_time, r.closing_time);
-        const inWishlist = wishlistIds.has(r.id);
 
         detailBookingState = { restaurantId: id, restaurantName: r.name };
 
@@ -511,9 +448,6 @@ async function renderRestaurantDetail(container, id) {
                 <div class="detail-hero-overlay"></div>
                 <button class="back-btn" onclick="navigate('')">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
-                </button>
-                <button class="wishlist-btn ${inWishlist ? 'active' : ''}" style="top:1.2rem;right:1.2rem" onclick="toggleWishlist(${r.id}, this)">
-                    <svg viewBox="0 0 24 24" fill="${inWishlist ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
                 </button>
                 <div class="detail-hero-content">
                     <div class="detail-hero-inner">
@@ -552,25 +486,6 @@ async function renderRestaurantDetail(container, id) {
                     </div>
 
                     ${r.description ? `<p style="color:var(--text-muted);font-size:0.92rem;line-height:1.6;margin-bottom:1.5rem">${r.description}</p>` : ''}
-
-                    <!-- Share Row -->
-                    <div class="share-row">
-                        <button class="share-btn" onclick="shareRestaurant(${r.id}, '${r.name.replace(/'/g, "\\'")}')">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
-                            Share
-                        </button>
-                        ${shareData ? `
-                            <a class="share-btn" href="${shareData.whatsapp}" target="_blank">WhatsApp</a>
-                            <a class="share-btn" href="${shareData.twitter}" target="_blank">Twitter</a>
-                        ` : ''}
-                    </div>
-
-                    <!-- Photo Gallery -->
-                    ${photos.length > 0 ? `
-                        <div class="photo-gallery">
-                            ${photos.map(p => `<img src="${p.image_url}" alt="${p.caption || ''}" title="${p.caption || ''}" loading="lazy">`).join('')}
-                        </div>
-                    ` : ''}
 
                     <!-- Menu Section -->
                     ${menu.length > 0 ? `
@@ -642,14 +557,6 @@ async function renderRestaurantDetail(container, id) {
     }
 }
 
-function shareRestaurant(_id, name) {
-    if (navigator.share) {
-        navigator.share({ title: name, text: `Check out ${name} on DineBook!`, url: window.location.href });
-    } else {
-        navigator.clipboard.writeText(window.location.href).then(() => showToast('Link copied!'));
-    }
-}
-
 function renderReviewCard(rv) {
     const stars = '&#9733;'.repeat(rv.rating) + '&#9734;'.repeat(5 - rv.rating);
     const date = new Date(rv.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -704,6 +611,7 @@ async function loadSlots(restaurantId) {
                     </div>
                 `).join('')}
             </div>
+            <div id="slot-book-action" class="slot-book-action hidden"></div>
         `;
     } catch (err) {
         slotsContainer.innerHTML = `<div class="slots-empty" style="color:var(--red)">${err.message}</div>`;
@@ -715,38 +623,30 @@ function selectSlot(e, restaurantId, date, time, partySize) {
     e.currentTarget.classList.add('selected');
     detailBookingState = { ...detailBookingState, restaurantId, date, timeSlot: time, partySize };
 
+    // Show Book Now button below slots
+    const actionDiv = document.getElementById('slot-book-action');
+    if (actionDiv) {
+        actionDiv.classList.remove('hidden');
+        actionDiv.innerHTML = `
+            <p class="slot-summary">${date} at <strong>${time}</strong> for <strong>${partySize} guest${partySize > 1 ? 's' : ''}</strong></p>
+            <button class="btn btn-gold btn-full" onclick="openBookingModal()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
+                <span>Book Now</span>
+            </button>
+        `;
+    }
+}
+
+function openBookingModal() {
     const info = document.getElementById('book-info');
-    info.innerHTML = `<strong>${detailBookingState.restaurantName}</strong><br>${date} at <strong>${time}</strong> for <strong>${partySize} guest${partySize > 1 ? 's' : ''}</strong>`;
+    info.innerHTML = `<strong>${detailBookingState.restaurantName}</strong><br>${detailBookingState.date} at <strong>${detailBookingState.timeSlot}</strong> for <strong>${detailBookingState.partySize} guest${detailBookingState.partySize > 1 ? 's' : ''}</strong>`;
     document.getElementById('book-name').value = currentUser.full_name;
     document.getElementById('book-email').value = currentUser.email;
-    document.getElementById('book-promo').value = '';
-    const promoMsg = document.getElementById('promo-msg');
-    promoMsg.textContent = '';
-    promoMsg.className = 'promo-msg';
-    detailBookingState.promoValidated = null;
     document.getElementById('booking-modal').classList.remove('hidden');
 }
 
 function hideBooking() {
     document.getElementById('booking-modal').classList.add('hidden');
-}
-
-// ── Promo Code Validation ────────────────────────────
-
-async function validatePromo() {
-    const code = document.getElementById('book-promo').value.trim();
-    const msg = document.getElementById('promo-msg');
-    if (!code) { msg.textContent = ''; msg.className = 'promo-msg'; return; }
-    try {
-        const data = await api('/promo/validate', { method: 'POST', body: { code } });
-        msg.textContent = `${data.description} (${data.discount_type === 'percent' ? data.discount_value + '% off' : '₹' + data.discount_value + ' off'})`;
-        msg.className = 'promo-msg success';
-        detailBookingState.promoValidated = data;
-    } catch (err) {
-        msg.textContent = err.message;
-        msg.className = 'promo-msg error';
-        detailBookingState.promoValidated = null;
-    }
 }
 
 // ── Booking Form ─────────────────────────────────────
@@ -958,46 +858,6 @@ async function renderProfile(container) {
                     </div>
                 </div>
 
-                <div class="profile-stats">
-                    <div class="profile-stat">
-                        <div class="stat-value">${profile.loyalty.points_balance}</div>
-                        <div class="stat-label">Loyalty Points</div>
-                    </div>
-                    <div class="profile-stat">
-                        <div class="stat-value">${profile.loyalty.lifetime_points}</div>
-                        <div class="stat-label">Lifetime Points</div>
-                    </div>
-                    <div class="profile-stat">
-                        <div class="stat-value"><span class="loyalty-tier ${profile.loyalty.tier}">${profile.loyalty.tier}</span></div>
-                        <div class="stat-label">Current Tier</div>
-                    </div>
-                </div>
-
-                ${profile.badges && profile.badges.length > 0 ? `
-                    <div class="profile-section">
-                        <h3>My Badges</h3>
-                        <div class="profile-badges">
-                            ${profile.badges.map(b => `
-                                <div class="badge-item">
-                                    <span class="badge-icon">${getBadgeIcon(b.icon)}</span>
-                                    <span>${b.name}</span>
-                                </div>
-                            `).join('')}
-                        </div>
-                    </div>
-                ` : ''}
-
-                ${profile.referral_code ? `
-                    <div class="profile-section">
-                        <h3>Referral Code</h3>
-                        <p style="font-size:0.88rem;color:var(--text-muted);margin-bottom:0.8rem">Share your code and earn bonus loyalty points!</p>
-                        <div class="referral-code">
-                            <span id="ref-code">${profile.referral_code}</span>
-                            <button class="btn btn-outline-gold btn-small" onclick="navigator.clipboard.writeText('${profile.referral_code}').then(()=>showToast('Copied!'))">Copy</button>
-                        </div>
-                    </div>
-                ` : ''}
-
                 <div class="profile-section">
                     <h3>Edit Profile</h3>
                     <form id="profile-edit-form">
@@ -1039,7 +899,6 @@ async function renderProfile(container) {
             </div>
         `;
 
-        // Profile edit form
         document.getElementById('profile-edit-form').addEventListener('submit', async (ev) => {
             ev.preventDefault();
             try {
@@ -1057,7 +916,6 @@ async function renderProfile(container) {
             } catch (err) { showToast(err.message, 'error'); }
         });
 
-        // Password form
         document.getElementById('password-form').addEventListener('submit', async (ev) => {
             ev.preventDefault();
             try {
@@ -1074,7 +932,6 @@ async function renderProfile(container) {
             } catch (err) { showToast(err.message, 'error'); }
         });
 
-        // Load user reviews
         try {
             const rvData = await api('/profile/reviews');
             const rvList = document.getElementById('my-reviews-list');
@@ -1095,18 +952,6 @@ async function renderProfile(container) {
     } catch (err) {
         container.innerHTML = `<div class="empty-state" style="padding-top:8rem"><p>${err.message}</p></div>`;
     }
-}
-
-function getBadgeIcon(icon) {
-    const icons = {
-        utensils: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3m0 0v7"/></svg>',
-        calendar: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
-        award: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>',
-        pen: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
-        star: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
-        gem: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2"><path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/></svg>',
-    };
-    return icons[icon] || icons.star;
 }
 
 // ══════════════════════════════════════════════════════
@@ -1135,7 +980,6 @@ async function renderAdmin(container) {
                 <button class="admin-tab ${adminTab === 'dashboard' ? 'active' : ''}" onclick="adminTab='dashboard'; renderAdminContent()">Overview</button>
                 <button class="admin-tab ${adminTab === 'restaurants' ? 'active' : ''}" onclick="adminTab='restaurants'; renderAdminContent()">Restaurants</button>
                 <button class="admin-tab ${adminTab === 'users' ? 'active' : ''}" onclick="adminTab='users'; renderAdminContent()">Users</button>
-                <button class="admin-tab ${adminTab === 'promos' ? 'active' : ''}" onclick="adminTab='promos'; renderAdminContent()">Promos</button>
             </div>
             <div id="admin-content"><p style="text-align:center;color:var(--text-muted);padding:2rem">Loading...</p></div>
         </div>
@@ -1147,9 +991,8 @@ async function renderAdminContent() {
     const el = document.getElementById('admin-content');
     if (!el) return;
 
-    // Update tab active state
     document.querySelectorAll('.admin-tab').forEach((tab, i) => {
-        const tabs = ['dashboard', 'restaurants', 'users', 'promos'];
+        const tabs = ['dashboard', 'restaurants', 'users'];
         tab.classList.toggle('active', tabs[i] === adminTab);
     });
 
@@ -1167,17 +1010,7 @@ async function renderAdminContent() {
                     <div class="admin-stat-card"><div class="stat-label">Confirmed</div><div class="stat-value" style="color:var(--green)">${data.confirmed_reservations}</div></div>
                     <div class="admin-stat-card"><div class="stat-label">Cancelled</div><div class="stat-value" style="color:var(--red)">${data.cancelled_reservations}</div></div>
                 </div>
-                <div class="admin-section">
-                    <h3>Leaderboard - Top Reviewers</h3>
-                    <div id="leaderboard-reviews">Loading...</div>
-                </div>
             `;
-            // Load leaderboard
-            try {
-                const lb = await api('/leaderboard');
-                document.getElementById('leaderboard-reviews').innerHTML = renderLeaderboard(lb.top_reviewers);
-            } catch { document.getElementById('leaderboard-reviews').innerHTML = '<p style="color:var(--text-muted)">No data</p>'; }
-
         } else if (adminTab === 'restaurants') {
             const data = await api('/admin/restaurants/');
             el.innerHTML = `
@@ -1216,41 +1049,10 @@ async function renderAdminContent() {
                     </table>
                 </div>
             `;
-        } else if (adminTab === 'promos') {
-            const data = await api('/admin/promos');
-            el.innerHTML = `
-                <div class="admin-section">
-                    <h3>Promo Codes</h3>
-                    <table class="admin-table">
-                        <thead><tr><th>Code</th><th>Type</th><th>Value</th><th>Uses</th><th>Max</th></tr></thead>
-                        <tbody>
-                            ${data.promos.map(p => `
-                                <tr>
-                                    <td><strong>${p.code}</strong></td><td>${p.discount_type}</td>
-                                    <td>${p.discount_type === 'percent' ? p.discount_value + '%' : '₹' + p.discount_value}</td>
-                                    <td>${p.current_uses}</td><td>${p.max_uses || '∞'}</td>
-                                </tr>
-                            `).join('')}
-                        </tbody>
-                    </table>
-                </div>
-            `;
         }
     } catch (err) {
         el.innerHTML = `<div class="empty-state"><p style="color:var(--red)">${err.message}</p></div>`;
     }
-}
-
-function renderLeaderboard(list) {
-    if (!list || list.length === 0) return '<p style="color:var(--text-muted)">No data yet.</p>';
-    return `<ul class="leaderboard-list">${list.map((item, i) => {
-        const rankClass = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : 'default';
-        return `<li class="leaderboard-item">
-            <span class="leaderboard-rank ${rankClass}">${i + 1}</span>
-            <span class="leaderboard-name">${item.name}</span>
-            <span class="leaderboard-score">${item.review_count} reviews</span>
-        </li>`;
-    }).join('')}</ul>`;
 }
 
 async function toggleAdmin(userId) {
